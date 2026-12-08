@@ -1,0 +1,100 @@
+{
+  "schema": "offgrid.wiring-gates.v1",
+  "rig": "rv-180w-pi-dualhat",
+  "description": "Seven deterministic relay-gate rules for Raspberry Pi 5 Dual-HAT (512GB NVMe + Hailo-8/8L NPU) + 16-channel RV relay board.",
+  "gates": [
+    {
+      "id": "hailo_north_person_flood",
+      "trigger": "hailo.north.person",
+      "guards": [
+        {"field": "conf", "op": ">=", "value": 0.75},
+        {"field": "night", "op": "==", "value": true},
+        {"field": "power", "op": ">=", "value": "CONSERVE"}
+      ],
+      "action": "PULSE",
+      "channel": 8,
+      "duration_s": 120,
+      "cooldown_s": 30,
+      "fail_closed": "off",
+      "note": "Pulse perimeter floodlight for 2 min on confident night person detection; off on stale telemetry."
+    },
+    {
+      "id": "hailo_south_vehicle_cam",
+      "trigger": "hailo.south.vehicle",
+      "guards": [
+        {"field": "conf", "op": ">=", "value": 0.70},
+        {"field": "power", "op": ">=", "value": "CONSERVE"}
+      ],
+      "action": "PULSE",
+      "channel": 7,
+      "duration_s": 180,
+      "cooldown_s": 20,
+      "fail_closed": "off",
+      "note": "Wake south perimeter camera/IR illuminator for 3 min when Hailo classifies an approaching vehicle."
+    },
+    {
+      "id": "mic_perimeter_alert_flood",
+      "trigger": "mic.perimeter.spike",
+      "guards": [
+        {"field": "db", "op": ">=", "value": 78},
+        {"field": "night", "op": "==", "value": true},
+        {"field": "power", "op": ">=", "value": "BALANCED"}
+      ],
+      "action": "PULSE",
+      "channel": 8,
+      "duration_s": 60,
+      "cooldown_s": 45,
+      "fail_closed": "off",
+      "note": "Brief floodlight pulse on loud nocturnal acoustic spike when battery is BALANCED or better."
+    },
+    {
+      "id": "starlink_conserve_sleep",
+      "trigger": "power.state.conserve",
+      "guards": [
+        {"field": "power", "op": "<=", "value": "CONSERVE"}
+      ],
+      "action": "OFF",
+      "channel": 5,
+      "cooldown_s": 60,
+      "fail_closed": "hold_safe",
+      "note": "Shed Starlink dish when dropping to CONSERVE or lower; keep ch2 Multi-SIM alive as primary fallback."
+    },
+    {
+      "id": "solar_surplus_drone_charge",
+      "trigger": "power.state.surplus",
+      "guards": [
+        {"field": "power", "op": ">=", "value": "SURPLUS_SOLAR"}
+      ],
+      "action": "ON",
+      "channel": 15,
+      "cooldown_s": 120,
+      "fail_closed": "off",
+      "note": "Opportunity-charge drone pack only during SURPLUS_SOLAR (never touches ch16 physical launch key interlock)."
+    },
+    {
+      "id": "cabin_high_temp_vent",
+      "trigger": "roof.weather.hot",
+      "guards": [
+        {"field": "temp_c", "op": ">=", "value": 29},
+        {"field": "power", "op": ">=", "value": "CONSERVE"}
+      ],
+      "action": "ON",
+      "channel": 11,
+      "cooldown_s": 60,
+      "fail_closed": "off",
+      "note": "Run roof/cabin exhaust vent fan when interior temperature reaches 29C and power is at least CONSERVE."
+    },
+    {
+      "id": "roof_high_wind_shed_aux",
+      "trigger": "roof.weather.high_wind",
+      "guards": [
+        {"field": "wind_kt", "op": ">=", "value": 18}
+      ],
+      "action": "OFF",
+      "channel": 15,
+      "cooldown_s": 30,
+      "fail_closed": "off",
+      "note": "Cut external drone pad charger during >=18 kt wind gusts to protect exterior pad hardware."
+    }
+  ]
+}

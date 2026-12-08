@@ -1,0 +1,39 @@
+name: Off-Grid Slab-FSM CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run Python unit test suite (stdlib only)
+        run: PYTHONPATH=python python3 -m unittest discover -s tests -v
+
+      - name: Run CLI smoke checks
+        run: |
+          PYTHONPATH=python python3 -m offgrid_fsm doctor --rig examples/rv-180w-pi-dualhat.json
+          PYTHONPATH=python python3 -m offgrid_fsm validate examples/rv-180w-pi-dualhat.json
+          PYTHONPATH=python python3 -m offgrid_fsm simulate examples/rv-180w-pi-dualhat.json --slab-path /tmp/ci-rv-test.slab
+          PYTHONPATH=python python3 -m offgrid_fsm sweep examples/rv-180w-pi-dualhat.json --precision int8 --top 5
+          PYTHONPATH=python python3 -m offgrid_fsm train-jepa examples/sample-transitions.jsonl
+          PYTHONPATH=python python3 -m offgrid_fsm export-slabmath examples/rv-180w-pi-dualhat.json --out /tmp/ci-stamp-spec.json
+          PYTHONPATH=python python3 -m offgrid_fsm.gate_factory --rig examples/rv-180w-pi-dualhat.json --gates examples/wiring-gates.v1.json --format-dsl
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Syntax-check workbench JavaScript
+        run: node --check docs/app.js

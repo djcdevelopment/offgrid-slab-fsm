@@ -1,0 +1,83 @@
+"""Zero-dependency off-grid RV edge runtime: orthogonal FSMs, firewall, SlabMath, JEPA."""
+
+from __future__ import annotations
+
+from .fsm import (
+    CommsState,
+    DeterministicFirewall,
+    DroneGateState,
+    FirewallDecision,
+    LoadBusState,
+    PerimeterState,
+    PowerState,
+    RelayCommand,
+    RigState,
+    TelemetrySnapshot,
+    default_channels,
+    detect_stale_sensors,
+    step_orthogonal_fsms,
+)
+from .jepa_predictor import (
+    FEATURE_NAMES,
+    WEIGHTS_SCHEMA_VERSION,
+    extract_features,
+    predict_cliff_risk,
+    train_cliff_predictor,
+    verify_weights_parity,
+)
+from .schema import (
+    RIG_SCHEMA_VERSION,
+    SLABMATH_SCHEMA_VERSION,
+    RigValidationError,
+    export_slabmath_spec,
+    load_rig,
+    validate_rig,
+)
+from .slab_engine import (
+    SLAB_MAGIC,
+    SLAB_SIZE,
+    SlabReadError,
+    default_slab_path,
+    quantize_symmetric_int8,
+    read_slab,
+    round_half_away,
+    sweep_operating_modes,
+    write_slab,
+)
+
+__all__ = [
+    "CommsState",
+    "DeterministicFirewall",
+    "DroneGateState",
+    "FEATURE_NAMES",
+    "FirewallDecision",
+    "LoadBusState",
+    "PerimeterState",
+    "PowerState",
+    "RIG_SCHEMA_VERSION",
+    "RelayCommand",
+    "RigState",
+    "RigValidationError",
+    "SLABMATH_SCHEMA_VERSION",
+    "SLAB_MAGIC",
+    "SLAB_SIZE",
+    "SlabReadError",
+    "TelemetrySnapshot",
+    "WEIGHTS_SCHEMA_VERSION",
+    "default_channels",
+    "default_slab_path",
+    "detect_stale_sensors",
+    "export_slabmath_spec",
+    "extract_features",
+    "load_rig",
+    "predict_cliff_risk",
+    "quantize_symmetric_int8",
+    "read_slab",
+    "round_half_away",
+    "step_orthogonal_fsms",
+    "sweep_operating_modes",
+    "train_cliff_predictor",
+    "validate_rig",
+    "verify_weights_parity",
+    "write_slab",
+]

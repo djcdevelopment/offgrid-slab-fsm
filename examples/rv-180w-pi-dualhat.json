@@ -1,0 +1,314 @@
+{
+  "schemaVersion": "offgrid-slab-fsm.rig.v1",
+  "rigId": "rv-180w-pi-dualhat",
+  "name": "Off-Grid RV · 180W Solar · Pi Dual-HAT 512GB SSD · 16-Ch Board · Starlink + Multi-SIM",
+  "power": {
+    "solarMaxWatts": 180,
+    "batteryVoltageNominal": 12.8,
+    "batteryCapacityWh": 1280,
+    "voltageThresholds": {
+      "surplus": 13.4,
+      "balanced": 12.6,
+      "conserve": 12.1,
+      "brownoutShed": 11.7,
+      "hardCutoff": 11.3,
+      "hysteresisV": 0.15
+    },
+    "rails": [
+      {
+        "id": "rail-12v-house",
+        "name": "12V LiFePO4 House Bus",
+        "nominalV": 12.8,
+        "maxWatts": 240.0,
+        "efficiency": 1.0,
+        "notes": "Direct house bus for Pi, router, audio, vent, cabin utility"
+      },
+      {
+        "id": "rail-16v-boost-a",
+        "name": "16V Boost Rail A",
+        "nominalV": 16.0,
+        "maxWatts": 96.0,
+        "efficiency": 0.91,
+        "notes": "High-draw 16V boost converter for Starlink dish, Aux A, and drone dock charger"
+      },
+      {
+        "id": "rail-16v-boost-b",
+        "name": "16V Boost Rail B",
+        "nominalV": 16.0,
+        "maxWatts": 64.0,
+        "efficiency": 0.91,
+        "notes": "Isolated 16V boost converter for Cat5e Ether sensor boards, cameras, Aux B, and pad interlock"
+      }
+    ]
+  },
+  "compute": {
+    "board": "Raspberry Pi + Dual PCIe HAT",
+    "storage": {
+      "type": "NVMe SSD",
+      "capacityGb": 512,
+      "mount": "/mnt/rv-ssd"
+    },
+    "secondarySlot": "Optional AI/NPU M.2 Accelerator",
+    "gpioBreakout": "40-pin ribbon GPIO breakout -> 16-ch relay board",
+    "idleWatts": 6.5,
+    "display": {
+      "name": "7-inch 800x480 touchscreen (weather & camp wall display, ~3.5W backlight)",
+      "resolution": "800x480",
+      "backlightWatts": 3.5,
+      "sleepWatts": 0.5,
+      "dimInPowerStates": ["CONSERVE", "BROWNOUT_SHED", "HARD_CUTOFF"],
+      "weatherSourceSensor": "ether_roof"
+    }
+  },
+  "comms": {
+    "starlink": {
+      "channel": 5,
+      "activeWatts": 42.0,
+      "standbyWatts": 18.0,
+      "minPowerState": "BALANCED"
+    },
+    "router": {
+      "channel": 2,
+      "watts": 7.5,
+      "sims": ["sim-a-primary", "sim-b-backup"],
+      "minPowerState": "CONSERVE"
+    },
+    "etherBus": {
+      "channel": 3,
+      "watts": 5.5,
+      "cat5eRuns": [
+        "cat5e-north-cam-env",
+        "cat5e-south-cam-gate",
+        "cat5e-roof-weather-pad"
+      ]
+    }
+  },
+  "droneSafety": {
+    "auto_arm_allowed": false,
+    "interlockChannel": 16,
+    "chargerChannel": 15,
+    "maxWindKt": 18.0,
+    "allowRain": false,
+    "minPowerState": "BALANCED",
+    "requiredActor": "human_local"
+  },
+  "sensors": [
+    {
+      "id": "battery_shunt_adc",
+      "bus": "i2c-adc",
+      "ttlSec": 15,
+      "critical": true,
+      "fields": ["battery_v", "load_watts"]
+    },
+    {
+      "id": "solar_mppt",
+      "bus": "i2c-adc",
+      "ttlSec": 30,
+      "critical": false,
+      "fields": ["solar_watts"]
+    },
+    {
+      "id": "ether_north",
+      "bus": "cat5e-ether",
+      "ttlSec": 30,
+      "critical": false,
+      "run": "cat5e-north-cam-env",
+      "fields": ["pir_motion", "temp_c"]
+    },
+    {
+      "id": "ether_south",
+      "bus": "cat5e-ether",
+      "ttlSec": 30,
+      "critical": false,
+      "run": "cat5e-south-cam-gate",
+      "fields": ["gate_contact", "pir_motion"]
+    },
+    {
+      "id": "ether_roof",
+      "bus": "cat5e-ether",
+      "ttlSec": 30,
+      "critical": false,
+      "run": "cat5e-roof-weather-pad",
+      "fields": ["temp_c", "wind_kt", "pressure_hpa", "rain_mm"]
+    },
+    {
+      "id": "cam_north",
+      "bus": "cat5e-ether",
+      "ttlSec": 20,
+      "critical": false,
+      "run": "cat5e-north-cam-env",
+      "fields": ["motion_score", "link_up"]
+    },
+    {
+      "id": "cam_south",
+      "bus": "cat5e-ether",
+      "ttlSec": 20,
+      "critical": false,
+      "run": "cat5e-south-cam-gate",
+      "fields": ["motion_score", "link_up"]
+    },
+    {
+      "id": "mic_perimeter",
+      "bus": "usb-mic",
+      "ttlSec": 10,
+      "critical": false,
+      "fields": ["audio_db", "trigger"]
+    },
+    {
+      "id": "drone_hw_key",
+      "bus": "gpio-ribbon",
+      "ttlSec": 5,
+      "critical": true,
+      "fields": ["drone_physical_key"]
+    }
+  ],
+  "channels": [
+    {
+      "channel": 1,
+      "gpioPin": 4,
+      "name": "Pi + Dual-HAT 512GB SSD",
+      "priority": "CRITICAL",
+      "watts": 6.5,
+      "rail": "rail-12v-house",
+      "defaultOn": true
+    },
+    {
+      "channel": 2,
+      "gpioPin": 5,
+      "name": "Multi-SIM Cellular Router",
+      "priority": "CRITICAL",
+      "watts": 7.5,
+      "rail": "rail-12v-house",
+      "defaultOn": true
+    },
+    {
+      "channel": 3,
+      "gpioPin": 6,
+      "name": "Cat5e Ether Sensor Boards",
+      "priority": "ESSENTIAL",
+      "watts": 5.5,
+      "rail": "rail-16v-boost-b",
+      "defaultOn": true
+    },
+    {
+      "channel": 4,
+      "gpioPin": 12,
+      "name": "Microphone + Audio Trigger Amp",
+      "priority": "ESSENTIAL",
+      "watts": 1.5,
+      "rail": "rail-12v-house",
+      "defaultOn": true
+    },
+    {
+      "channel": 5,
+      "gpioPin": 13,
+      "name": "Starlink Dish Power",
+      "priority": "SHEDDABLE",
+      "watts": 42.0,
+      "rail": "rail-16v-boost-a",
+      "defaultOn": true
+    },
+    {
+      "channel": 6,
+      "gpioPin": 16,
+      "name": "External Camera — North (Cat5e)",
+      "priority": "ESSENTIAL",
+      "watts": 6.0,
+      "rail": "rail-16v-boost-b",
+      "defaultOn": true
+    },
+    {
+      "channel": 7,
+      "gpioPin": 17,
+      "name": "External Camera — South (Cat5e)",
+      "priority": "SHEDDABLE",
+      "watts": 6.0,
+      "rail": "rail-16v-boost-b",
+      "defaultOn": true
+    },
+    {
+      "channel": 8,
+      "gpioPin": 18,
+      "name": "Perimeter Floodlight / IR",
+      "priority": "SHEDDABLE",
+      "watts": 14.0,
+      "rail": "rail-12v-house",
+      "defaultOn": false
+    },
+    {
+      "channel": 9,
+      "gpioPin": 19,
+      "name": "16V Aux Power Rail A",
+      "priority": "HEAVY_AUX",
+      "watts": 24.0,
+      "rail": "rail-16v-boost-a",
+      "defaultOn": false,
+      "mutexGroup": "heavy-16v-peak"
+    },
+    {
+      "channel": 10,
+      "gpioPin": 20,
+      "name": "16V Aux Power Rail B",
+      "priority": "HEAVY_AUX",
+      "watts": 22.0,
+      "rail": "rail-16v-boost-b",
+      "defaultOn": false,
+      "mutexGroup": "heavy-16v-peak"
+    },
+    {
+      "channel": 11,
+      "gpioPin": 21,
+      "name": "Cabin Vent Fan / Thermal Exhaust",
+      "priority": "ESSENTIAL",
+      "watts": 9.0,
+      "rail": "rail-12v-house",
+      "defaultOn": true
+    },
+    {
+      "channel": 12,
+      "gpioPin": 22,
+      "name": "Water Pump / Utility 12V",
+      "priority": "SHEDDABLE",
+      "watts": 18.0,
+      "rail": "rail-12v-house",
+      "defaultOn": false
+    },
+    {
+      "channel": 13,
+      "gpioPin": 23,
+      "name": "Spare Ribbon Sensor Power A",
+      "priority": "SHEDDABLE",
+      "watts": 3.0,
+      "rail": "rail-12v-house",
+      "defaultOn": false
+    },
+    {
+      "channel": 14,
+      "gpioPin": 24,
+      "name": "Spare Ribbon Sensor Power B",
+      "priority": "SHEDDABLE",
+      "watts": 3.0,
+      "rail": "rail-12v-house",
+      "defaultOn": false
+    },
+    {
+      "channel": 15,
+      "gpioPin": 25,
+      "name": "Drone Battery Dock Charger",
+      "priority": "HEAVY_AUX",
+      "watts": 35.0,
+      "rail": "rail-16v-boost-a",
+      "defaultOn": false
+    },
+    {
+      "channel": 16,
+      "gpioPin": 26,
+      "name": "Drone Pad Launch Interlock Relay",
+      "priority": "INTERLOCKED",
+      "watts": 4.0,
+      "rail": "rail-16v-boost-b",
+      "defaultOn": false,
+      "requiresPhysicalKey": true
+    }
+  ]
+}

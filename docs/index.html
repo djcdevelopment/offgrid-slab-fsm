@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="daylight">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Off-Grid RV Rig · 5-FSM Safety Firewall &amp; SlabMath Field Manual</title>
+  <meta name="description" content="Offline-ready field manual, 16-channel breaker panel, deterministic 5-FSM safety firewall, 7-inch Pi 800x480 weather wall panel, and INT8 SlabMath sweeper for a 180W off-grid RV telemetry rig.">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <a class="skip-link" href="#live-rig">Skip to live rig workbench</a>
+
+  <!-- Persistent Top Navigation & Mode Controls -->
+  <header class="topbar" id="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div class="brand-text">
+          <strong class="brand-name">Off-Grid Slab FSM</strong>
+          <span class="brand-sub">180W Solar · Pi Dual-HAT · 16-Ch Breaker</span>
+        </div>
+      </div>
+
+      <nav class="jump-nav" aria-label="Manual sections">
+        <a href="#live-rig">Live Rig</a>
+        <a href="#fsm-blueprint">5-FSM Blueprint</a>
+        <a href="#design-notation">Design Notation</a>
+        <a href="#prompt-kit">AI Prompt Kit</a>
+      </nav>
+
+      <div class="mode-controls" role="group" aria-label="Display and operating modes">
+        <button type="button" class="mode-btn" id="btn-triage-mode" aria-pressed="false" title="Collapse top workbench to 30-second 3 AM triage summary">
+          3 AM Triage
+        </button>
+        <button type="button" class="mode-btn mode-btn-panel" id="btn-pi-panel-mode" aria-pressed="false" title="Switch to zero-scroll 800x480 Raspberry Pi 7-inch touchscreen wall display">
+          7" Pi Panel (800×480)
+        </button>
+        <button type="button" class="mode-btn" id="btn-theme-toggle" aria-pressed="false" title="Toggle Daylight Blueprint and 3 AM Night-Camp dark theme">
+          Night-Camp
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Authentic 7-inch Raspberry Pi Wall Panel Mode (800x480 zero-scroll frame) -->
+  <section class="pi-panel-stage" id="pi-panel-stage" hidden aria-label="7-inch Raspberry Pi 800 by 480 Wall Display">
+    <div class="pi-stage-toolbar">
+      <div class="pi-stage-meta">
+        <strong>7" Pi Wall Display Preview</strong>
+        <span>Native 800×480 zero-scroll kiosk · Live shared state &amp; deterministic firewall</span>
+      </div>
+      <div class="pi-stage-actions">
+        <button type="button" class="btn-secondary" id="btn-pi-preset-storm">Test 3 AM Storm</button>
+        <button type="button" class="btn-secondary" id="btn-pi-preset-sunny">Test Sunny Camp</button>
+        <button type="button" class="btn-secondary" id="btn-pi-preset-stale">Unplug Cat5e Bus</button>
+        <button type="button" class="btn-primary" id="btn-exit-pi-panel">Exit 7" Panel</button>
+      </div>
+    </div>
+
+    <div class="pi-bezel">
+      <div class="pi-screen" id="pi-screen" role="region" aria-label="800 by 480 RV Cabin Touchscreen">
+        <!-- Row 1: Power & Battery Top Strip -->
+        <div class="pi-head">
+          <div class="pi-head-title">
+            <span class="pi-title-dot" id="pi-bus-dot" aria-hidden="true"></span>
+            <span class="pi-title-text">RV CABIN PANEL</span>
+            <span class="pi-clock mono" id="pi-bus-freshness">Cat5e: Fresh 2s</span>
+          </div>
+          <div class="pi-head-metrics">
+            <div class="pi-kpi">
+              <span class="pi-kpi-lbl">Solar</span>
+              <strong class="mono" id="pi-solar-w">165 W</strong>
+            </div>
+            <div class="pi-kpi">
+              <span class="pi-kpi-lbl">Net</span>
+              <strong class="mono" id="pi-net-w">+81 W</strong>
+            </div>
+            <div class="pi-kpi">
+              <span class="pi-kpi-lbl">Battery</span>
+              <strong class="mono" id="pi-batt-v">13.4 V · 86%</strong>
+            </div>
+            <div class="pi-kpi">
+              <span class="pi-kpi-lbl">To 11.7V</span>
+              <strong class="mono" id="pi-hours-rem">Surplus</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 2: 5 Orthogonal FSM Badges -->
+        <div class="pi-fsm-row" id="pi-fsm-row" aria-label="Five orthogonal state machines"></div>
+
+        <!-- Row 3: Split Weather + Comms/Drone/Firewall Body -->
+        <div class="pi-body">
+          <!-- Left: Roof Weather Station -->
+          <div class="pi-card pi-weather-card">
+            <div class="pi-card-head">
+              <strong>Roof Weather · Cat5e Board</strong>
+              <span class="pi-rain-pill" id="pi-rain-pill">Dry</span>
+            </div>
+            <div class="pi-weather-main">
+              <div class="pi-temp-block">
+                <strong class="pi-temp-big mono" id="pi-temp-f">71°F</strong>
+                <span class="pi-temp-c mono" id="pi-temp-c">21.7°C</span>
+              </div>
+              <div class="pi-weather-grid">
+                <div class="pi-w-item">
+                  <span class="pi-w-lbl">Wind</span>
+                  <strong class="mono" id="pi-wind-kt">6 kt</strong>
+                </div>
+                <div class="pi-w-item">
+                  <span class="pi-w-lbl">Barometer</span>
+                  <strong class="mono" id="pi-press-hpa">1018 hPa</strong>
+                </div>
+                <div class="pi-w-item">
+                  <span class="pi-w-lbl">Wind Limit</span>
+                  <strong class="mono" id="pi-wind-limit">≤ 18 kt</strong>
+                </div>
+                <div class="pi-w-item">
+                  <span class="pi-w-lbl">Cliff 3h</span>
+                  <strong class="mono" id="pi-jepa-cliff">4% adv</strong>
+                </div>
+              </div>
+            </div>
+            <div class="pi-wind-meter" aria-hidden="true">
+              <div class="pi-wind-fill" id="pi-wind-fill"></div>
+              <div class="pi-wind-marker" title="18 kt drone cutoff"></div>
+            </div>
+          </div>
+
+          <!-- Right: Uplink, Loads & Drone Preflight -->
+          <div class="pi-card pi-ops-card">
+            <div class="pi-ops-split">
+              <div class="pi-ops-box">
+                <span class="pi-w-lbl">Active Uplink</span>
+                <strong id="pi-uplink-name">Starlink Dish (48W)</strong>
+                <span class="pi-subline mono" id="pi-uplink-detail">SIM-A OK · SIM-B OK</span>
+              </div>
+              <div class="pi-ops-box">
+                <span class="pi-w-lbl">Active Bus Load</span>
+                <strong class="mono" id="pi-load-summary">84 W · 7/16 ON</strong>
+                <span class="pi-subline" id="pi-shed-status">Balanced · Margin 81 W</span>
+              </div>
+            </div>
+
+            <div class="pi-drone-bar" id="pi-drone-bar">
+              <div class="pi-drone-left">
+                <span class="pi-w-lbl">Drone Preflight Interlock</span>
+                <strong id="pi-drone-status">NO-GO · Physical Key OFF</strong>
+              </div>
+              <span class="pi-drone-wx" id="pi-drone-wx">WX GO (6 kt · Dry)</span>
+            </div>
+
+            <div class="pi-ack-strip" id="pi-ack-strip" role="status" aria-live="polite">
+              <span class="ack-badge ack-accepted" id="pi-ack-badge">READY</span>
+              <span class="pi-ack-msg" id="pi-ack-msg">All commands routed through deterministic firewall.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 4: Large >=48px Touch Action Buttons -->
+        <div class="pi-touch-bar">
+          <button type="button" class="pi-touch-btn pi-touch-danger" id="btn-pi-shed">
+            Emergency Shed
+          </button>
+          <button type="button" class="pi-touch-btn pi-touch-comms" id="btn-pi-starlink">
+            Starlink: ON
+          </button>
+          <button type="button" class="pi-touch-btn pi-touch-safe" id="btn-pi-apply-rec">
+            Apply Safe Profile
+          </button>
+          <button type="button" class="pi-touch-btn pi-touch-dim" id="btn-pi-dimmer">
+            Night Dimmer
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Field Manual & Live Workbench -->
+  <main class="manual-shell" id="manual-shell">
+
+    <!-- Compact 3 AM Triage Banner (shown when 3 AM Triage toggle is ON) -->
+    <section class="triage-banner" id="triage-banner" hidden aria-label="3 AM thirty-second triage view">
+      <div class="triage-head">
+        <div>
+          <h1 class="triage-title">3 AM Triage · 30-Second Cabin Check</h1>
+          <p class="triage-sub">Only load-bearing power, comms, weather, and one-tap shed. Firewall owns every relay.</p>
+        </div>
+        <button type="button" class="btn-danger btn-tall" id="btn-triage-emergency-shed">
+          Emergency Shed Loads
+        </button>
+      </div>
+      <div class="triage-grid">
+        <div class="triage-cell">
+          <span class="metric-label">Power State</span>
+          <strong class="triage-val" id="triage-power-state">SOLAR_SURPLUS</strong>
+          <span class="metric-sub mono" id="triage-batt-detail">13.4 V · 86% SOC</span>
+        </div>
+        <div class="triage-cell">
+          <span class="metric-label">Active Comms</span>
+          <strong class="triage-val" id="triage-comms-state">STARLINK_ACTIVE</strong>
+          <span class="metric-sub" id="triage-comms-detail">Fallback: SIM-A OK</span>
+        </div>
+        <div class="triage-cell">
+          <span class="metric-label">Safe Shed Status</span>
+          <strong class="triage-val" id="triage-shed-state">BALANCED</strong>
+          <span class="metric-sub mono" id="triage-load-detail">84 W / 165 W cap</span>
+        </div>
+        <div class="triage-cell">
+          <span class="metric-label">Net Watts &amp; Horizon</span>
+          <strong class="triage-val mono" id="triage-net-watts">+81 W</strong>
+          <span class="metric-sub mono" id="triage-hours-detail">Surplus · Cliff 4% (adv)</span>
+        </div>
+        <div class="triage-cell">
+          <span class="metric-label">Roof Weather &amp; Drone</span>
+          <strong class="triage-val" id="triage-wx-state">71°F · 6 kt · Dry</strong>
+          <span class="metric-sub" id="triage-drone-detail">Drone: LOCKED_KEY_OFF</span>
+        </div>
+      </div>
+      <div class="inline-ack" id="triage-ack-box" role="status" aria-live="polite">
+        <span class="ack-badge ack-accepted" id="triage-ack-badge">READY</span>
+        <span class="ack-code mono" id="triage-ack-code">FIREWALL_ARMED</span>
+        <span class="ack-text" id="triage-ack-text">Click Emergency Shed or exit 3 AM Triage to inspect all 16 breaker channels.</span>
+      </div>
+    </section>
+
+    <!-- Field Manual Intro Header (hidden in 3 AM Triage mode) -->
+    <section class="manual-intro" id="manual-intro">
+      <div class="intro-copy">
+        <h1>Off-Grid RV Telemetry, 16-Channel Breaker &amp; 5-FSM Field Manual</h1>
+        <p class="lead">
+          A deterministic safety architecture for a 180W solar, 12V/16V dual-rail RV rig running on a
+          Raspberry Pi with Dual-HAT 512GB SSD, 7-inch cabin weather touchscreen, Cat5e sensor boards,
+          Starlink + Multi-SIM router, perimeter cams/mic, and a physically keyed drone launch interlock.
+        </p>
+      </div>
+      <dl class="intro-invariants">
+        <div>
+          <dt>Hard Firewall</dt>
+          <dd>Deterministic guards own all 16 GPIO relays and refuse unsafe switches with explicit codes.</dd>
+        </div>
+        <div>
+          <dt>Advisory Math</dt>
+          <dd>INT8 SlabMath sweeps operating points in &lt;2 ms and ranks options; it can never directly trip a relay or arm the drone.</dd>
+        </div>
+        <div>
+          <dt>Fail-Closed Bus</dt>
+          <dd>If the Cat5e sensor bus goes stale (&gt;30s), telemetry is treated as unknown (never 0) and new loads lock out.</dd>
+        </div>
+      </dl>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- SECTION 01: LIVE RIG, 16-CHANNEL BREAKER & SLABMATH SWEEPER        -->
+    <!-- ================================================================== -->
+    <section class="manual-section" id="live-rig">
+      <div class="section-head">
+        <h2><span class="sec-num">01</span> Live Rig, 16-Channel Breaker Panel &amp; SlabMath Sweeper</h2>
+        <div class="section-actions">
+          <button type="button" class="btn-danger" id="btn-main-emergency-shed">Emergency Shed</button>
+        </div>
+      </div>
+
+      <!-- Preset Scenario Bar -->
+      <div class="preset-strip" role="group" aria-label="Preset camp scenarios">
+        <span class="preset-label">Field Scenarios</span>
+        <div class="preset-buttons" id="preset-buttons">
+          <button type="button" class="preset-btn is-active" data-preset="sunny_camp">Sunny Camp · 165W</button>
+          <button type="button" class="preset-btn" data-preset="cloudy_day">Cloudy Day · 45W</button>
+          <button type="button" class="preset-btn" data-preset="storm_3am">3 AM Storm + Starlink Drain</button>
+          <button type="button" class="preset-btn" data-preset="cat5e_unplugged">Cat5e Sensor Cable Unplugged</button>
+          <button type="button" class="preset-btn" data-preset="drone_preflight">Drone Preflight Key Test</button>
+        </div>
+      </div>
+
+      <!-- 5 Orthogonal State Strip (Never collapsed into one badge!) -->
+      <div class="fsm-strip" id="fsm-strip" aria-label="Five orthogonal finite state machines">
+        <!-- Populated deterministically by app.js -->
+      </div>
+
+      <!-- Main Workbench Grid: Controls (Left) + 16-Ch Breaker Panel (Right) -->
+      <div class="workbench-grid" id="workbench-full-body">
+
+        <!-- Left Column: Physical Rig & Roof Weather Inputs -->
+        <aside class="panel-box controls-panel" aria-label="Rig and weather telemetry inputs">
+          <div class="panel-header">
+            <h3>Rig &amp; Roof Weather Inputs</h3>
+            <span class="panel-note mono" id="bus-age-pill">Bus age: 2s</span>
+          </div>
+
+          <!-- Power Sliders -->
+          <div class="control-group">
+            <div class="control-row">
+              <label for="ctrl-solar">Solar Panel Input</label>
+              <output class="mono" for="ctrl-solar" id="val-solar">165 W</output>
+            </div>
+            <input type="range" id="ctrl-solar" min="0" max="180" step="1" value="165">
+
+            <div class="control-row">
+              <label for="ctrl-voltage">12V Bank Voltage</label>
+              <output class="mono" for="ctrl-voltage" id="val-voltage">13.4 V</output>
+            </div>
+            <input type="range" id="ctrl-voltage" min="11.1" max="14.2" step="0.1" value="13.4">
+
+            <div class="control-row">
+              <label for="ctrl-soc">Battery State of Charge</label>
+              <output class="mono" for="ctrl-soc" id="val-soc">86%</output>
+            </div>
+            <input type="range" id="ctrl-soc" min="5" max="100" step="1" value="86">
+          </div>
+
+          <!-- Comms & Bus Switches -->
+          <div class="control-group">
+            <div class="control-grid-2">
+              <div class="field-box">
+                <label for="ctrl-sim-a">SIM-A Carrier</label>
+                <select id="ctrl-sim-a">
+                  <option value="OK">OK</option>
+                  <option value="Weak">Weak</option>
+                  <option value="Down">Down</option>
+                </select>
+              </div>
+              <div class="field-box">
+                <label for="ctrl-sim-b">SIM-B Carrier</label>
+                <select id="ctrl-sim-b">
+                  <option value="OK">OK</option>
+                  <option value="Weak">Weak</option>
+                  <option value="Down">Down</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="toggle-list">
+              <label class="switch-row" for="ctrl-perimeter">
+                <span>
+                  <strong>Perimeter Mic / Motion</strong>
+                  <small>Cat5e audio preamp &amp; trigger line</small>
+                </span>
+                <span class="switch-control">
+                  <input type="checkbox" id="ctrl-perimeter">
+                  <span class="switch-state mono" id="val-perimeter">Quiet</span>
+                </span>
+              </label>
+
+              <label class="switch-row" for="ctrl-bus-stale">
+                <span>
+                  <strong>Cat5e Sensor Bus Stale (&gt;30s)</strong>
+                  <small>Simulates unplugged cable (fail-closed)</small>
+                </span>
+                <span class="switch-control">
+                  <input type="checkbox" id="ctrl-bus-stale">
+                  <span class="switch-state mono" id="val-bus-stale">Healthy</span>
+                </span>
+              </label>
+
+              <label class="switch-row switch-row-key" for="ctrl-drone-key">
+                <span>
+                  <strong>Physical Drone Arming Key</strong>
+                  <small>Hardware keyswitch in series with Ch 16</small>
+                </span>
+                <span class="switch-control">
+                  <input type="checkbox" id="ctrl-drone-key">
+                  <span class="switch-state mono" id="val-drone-key">OFF</span>
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Roof Weather Telemetry (Cat5e Roof Ether Board) -->
+          <div class="control-group weather-group">
+            <div class="group-head">
+              <h4>Roof Weather Station (Cat5e Board)</h4>
+              <span class="wx-gate-pill" id="wx-drone-pill">Drone WX: GO</span>
+            </div>
+
+            <div class="control-row">
+              <label for="ctrl-temp-f">Cabin / Roof Temp</label>
+              <output class="mono" for="ctrl-temp-f" id="val-temp-f">71°F · 21.7°C</output>
+            </div>
+            <input type="range" id="ctrl-temp-f" min="15" max="115" step="1" value="71">
+
+            <div class="control-row">
+              <label for="ctrl-wind-kt">Roof Wind Speed (cutoff &gt;18 kt)</label>
+              <output class="mono" for="ctrl-wind-kt" id="val-wind-kt">6 kt</output>
+            </div>
+            <input type="range" id="ctrl-wind-kt" min="0" max="45" step="1" value="6">
+
+            <div class="control-row">
+              <label for="ctrl-pressure">Barometric Pressure</label>
+              <output class="mono" for="ctrl-pressure" id="val-pressure">1018 hPa</output>
+            </div>
+            <input type="range" id="ctrl-pressure" min="970" max="1040" step="1" value="1018">
+
+            <label class="switch-row" for="ctrl-rain">
+              <span>
+                <strong>Roof Rain Sensor</strong>
+                <small>Rain ON trips DroneGateFSM weather interlock</small>
+              </span>
+              <span class="switch-control">
+                <input type="checkbox" id="ctrl-rain">
+                <span class="switch-state mono" id="val-rain">Dry</span>
+              </span>
+            </label>
+          </div>
+        </aside>
+
+        <!-- Right Column: 16-Channel Breaker Panel + Inline Firewall Ack -->
+        <div class="panel-box breaker-panel">
+          <div class="panel-header breaker-header">
+            <div>
+              <h3>16-Channel Relay Breaker Panel</h3>
+              <p class="panel-desc">Every tap passes through the deterministic firewall. No modals, no silent overrides.</p>
+            </div>
+            <div class="bus-summary mono">
+              <span id="breaker-active-w">84 W / 165 W</span>
+              <span id="breaker-on-count">7 of 16 ON</span>
+            </div>
+          </div>
+
+          <!-- Inline 3-Way Command Ack Strip (Always visible right beside breakers!) -->
+          <div class="inline-ack" id="firewall-ack-box" role="status" aria-live="polite">
+            <span class="ack-badge ack-accepted" id="ack-status-badge">ACCEPTED</span>
+            <span class="ack-code mono" id="ack-code">INIT_NOMINAL</span>
+            <span class="ack-text" id="ack-message">Firewall ready. Toggle any relay to test guards, mutexes, voltage locks, or stale-bus fail-closed behavior.</span>
+          </div>
+
+          <!-- 16-Channel Breaker Grid -->
+          <div class="breaker-grid" id="breaker-grid" role="list" aria-label="16 relay channels">
+            <!-- Populated by app.js -->
+          </div>
+
+          <!-- Recent Firewall Audit Trail (Last 4 commands) -->
+          <div class="audit-strip">
+            <div class="audit-head">
+              <strong>Recent Firewall Decisions</strong>
+              <span class="mono" id="audit-count">0 commands</span>
+            </div>
+            <ol class="audit-list mono" id="audit-log"></ol>
+          </div>
+        </div>
+      </div>
+
+      <!-- In-Browser INT8 SlabMath Sweeper & JEPA 3h Cliff Watch -->
+      <div class="panel-box slab-panel" id="slab-sweeper-panel">
+        <div class="panel-header slab-header">
+          <div>
+            <h3>INT8 SlabMath Operating-Point Sweeper &amp; JEPA 3h Cliff Watch</h3>
+            <p class="panel-desc">
+              Runs symmetric INT8 <code class="mono">round_half_away</code> dot products live in your browser across candidate relay profiles.
+              <strong>Advisory Only — Firewall Owns Relays</strong> (never auto-arms Ch 16).
+            </p>
+          </div>
+          <div class="slab-header-actions">
+            <button type="button" class="btn-primary" id="btn-apply-recommended">
+              Apply Recommended Profile (via Firewall)
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Telemetry & Timing KPIs -->
+        <div class="slab-kpi-grid">
+          <div class="slab-kpi">
+            <span class="metric-label">INT8 Sweep Time</span>
+            <strong class="mono" id="slab-compute-ms">0.42 ms</strong>
+            <span class="metric-sub mono" id="slab-rows-swept">576 rows × 4 rules</span>
+          </div>
+          <div class="slab-kpi">
+            <span class="metric-label">Net Watt Balance</span>
+            <strong class="mono" id="slab-net-watts">+81 W</strong>
+            <span class="metric-sub mono" id="slab-solar-vs-load">165 W in − 84 W load</span>
+          </div>
+          <div class="slab-kpi">
+            <span class="metric-label">Hours to 11.7V Cutoff</span>
+            <strong class="mono" id="slab-hours-brownout">Surplus (&gt;72 h)</strong>
+            <span class="metric-sub mono" id="slab-usable-wh">1,075 Wh above floor</span>
+          </div>
+          <div class="slab-kpi slab-kpi-advisory">
+            <span class="metric-label">JEPA 3h Cliff Risk</span>
+            <strong class="mono" id="slab-cliff-risk">4%</strong>
+            <span class="metric-sub" id="slab-cliff-note">Advisory Only — Firewall Owns Relays</span>
+          </div>
+        </div>
+
+        <!-- Top-3 Pareto-Ranked Safe Operating Profiles -->
+        <div class="pareto-wrap">
+          <div class="pareto-head">
+            <h4>Top-3 Pareto-Ranked Safe Profiles for Current Rig State</h4>
+            <span class="mono pareto-parity" id="slab-parity-note">INT8 vs FP64 rank agreement: 100%</span>
+          </div>
+          <div class="pareto-grid" id="pareto-top3">
+            <!-- Populated by app.js -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- SECTION 02: 5-FSM ARCHITECTURE & HARDWARE WIRING BLUEPRINT         -->
+    <!-- ================================================================== -->
+    <section class="manual-section" id="fsm-blueprint">
+      <div class="section-head">
+        <h2><span class="sec-num">02</span> 5-FSM Architecture &amp; Hardware Wiring Blueprint</h2>
+      </div>
+      <p class="section-prose">
+        Physical power, Cat5e roof weather/sensor telemetry, and the hardware drone key flow into the
+        Raspberry Pi Dual-HAT hub. Above the dashed firewall line, five orthogonal finite state machines
+        and deterministic guards hold sole write authority over all 16 GPIO relays. Below the line, INT8
+        SlabMath and the JEPA cliff estimator score options in sub-millisecond time and pass proposals
+        back through the firewall—never straight to silicon.
+      </p>
+
+      <figure class="blueprint-frame">
+        <svg class="blueprint-svg" viewBox="0 0 960 460" role="img" aria-labelledby="svg-bp-title svg-bp-desc">
+          <title id="svg-bp-title">Off-Grid RV Hardware, 5-FSM Safety Firewall, and SlabMath Advisory Architecture</title>
+          <desc id="svg-bp-desc">Four-column schematic from 180W solar, 12V/16V rails, Cat5e roof weather boards, and physical drone key into the Raspberry Pi Dual-HAT 512GB SSD and 7-inch touchscreen, branching into the 5 orthogonal FSMs and deterministic safety firewall on top and advisory SlabMath/JEPA below, controlling the 16-channel relay board.</desc>
+
+          <defs>
+            <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" class="svg-arrow-ink" />
+            </marker>
+            <marker id="arr-pine" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" class="svg-arrow-pine" />
+            </marker>
+            <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" class="svg-arrow-amber" />
+            </marker>
+            <marker id="arr-rust" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" class="svg-arrow-rust" />
+            </marker>
+          </defs>
+
+          <!-- Background Zone Labels -->
+          <text x="20" y="24" class="svg-zone-title">1 · Energy &amp; Field Sensors</text>
+          <text x="242" y="24" class="svg-zone-title">2 · Pi Hub &amp; 7" Panel</text>
+          <text x="488" y="24" class="svg-zone-title">3 · Dual-Rail Control Split</text>
+          <text x="760" y="24" class="svg-zone-title">4 · 16-Ch Relay Bus</text>
+
+          <!-- Column 1: Physical Sources -->
+          <rect x="20" y="38" width="190" height="72" rx="4" class="svg-box svg-box-amber" />
+          <text x="32" y="60" class="svg-h">180W Solar + 12V Bank</text>
+          <text x="32" y="78" class="svg-p">MPPT charge · 11.7V cutoff</text>
+          <text x="32" y="95" class="svg-mono">Dual 16V Boost Rails (A / B)</text>
+
+          <rect x="20" y="128" width="190" height="86" rx="4" class="svg-box svg-box-steel" />
+          <text x="32" y="150" class="svg-h">Cat5e Ether Sensor Bus</text>
+          <text x="32" y="168" class="svg-p">Roof Weather: °F, Wind kt, hPa</text>
+          <text x="32" y="185" class="svg-p">Rain switch + Shunt V/A + Mic</text>
+          <text x="32" y="202" class="svg-mono">Stale &gt;30s ⇒ Fail Closed</text>
+
+          <rect x="20" y="232" width="190" height="76" rx="4" class="svg-box" />
+          <text x="32" y="254" class="svg-h">Comms &amp; Perimeter</text>
+          <text x="32" y="272" class="svg-p">Starlink 42W + Multi-SIM 7.5W</text>
+          <text x="32" y="289" class="svg-p">North/South Cams · Flood IR</text>
+
+          <rect x="20" y="328" width="190" height="92" rx="4" class="svg-box svg-box-rust" />
+          <text x="32" y="350" class="svg-h">Physical Drone Keyswitch</text>
+          <text x="32" y="368" class="svg-p">Series hardware break on Ch 16</text>
+          <text x="32" y="385" class="svg-p">Software cannot bypass key</text>
+          <text x="32" y="404" class="svg-mono">Wind &gt;18 kt / Rain ⇒ Lock</text>
+
+          <!-- Column 2: Raspberry Pi Dual-HAT & 7" Panel -->
+          <rect x="242" y="54" width="208" height="162" rx="4" class="svg-box svg-box-strong" />
+          <text x="256" y="78" class="svg-h">Raspberry Pi + Dual-HAT</text>
+          <text x="256" y="97" class="svg-p">512GB NVMe SSD local ring</text>
+          <text x="256" y="115" class="svg-p">Offline queue when comms down</text>
+          <line x1="256" y1="128" x2="436" y2="128" class="svg-divider" />
+          <text x="256" y="148" class="svg-mono">40-Pin GPIO Ribbon Out</text>
+          <text x="256" y="166" class="svg-p">Seqlock telemetry snapshot</text>
+          <text x="256" y="184" class="svg-p">Zero cloud dependency</text>
+          <text x="256" y="202" class="svg-mono">GPIO 4..26 → 16-Ch Relay</text>
+
+          <rect x="242" y="238" width="208" height="106" rx="4" class="svg-box svg-box-steel" />
+          <text x="256" y="262" class="svg-h">7" Pi Cabin Touchscreen</text>
+          <text x="256" y="280" class="svg-mono">800×480 Zero-Scroll Kiosk</text>
+          <text x="256" y="298" class="svg-p">Live Weather · 5 FSM Badges</text>
+          <text x="256" y="316" class="svg-p">Emergency Shed · Night Dimmer</text>
+          <text x="256" y="333" class="svg-p">Local LAN Phone Mirror</text>
+
+          <!-- Column 3 Top: Hard Deterministic Gate -->
+          <rect x="488" y="38" width="236" height="236" rx="4" class="svg-box svg-box-pine" />
+          <text x="502" y="60" class="svg-h">5 Orthogonal FSMs (Read)</text>
+          <rect x="502" y="70" width="98" height="24" rx="3" class="svg-pill" />
+          <text x="510" y="86" class="svg-mono-sm">1. POWER</text>
+          <rect x="610" y="70" width="100" height="24" rx="3" class="svg-pill" />
+          <text x="618" y="86" class="svg-mono-sm">2. COMMS</text>
+          <rect x="502" y="100" width="98" height="24" rx="3" class="svg-pill" />
+          <text x="510" y="116" class="svg-mono-sm">3. PERIMETER</text>
+          <rect x="610" y="100" width="100" height="24" rx="3" class="svg-pill" />
+          <text x="618" y="116" class="svg-mono-sm">4. LOAD_BUS</text>
+          <rect x="502" y="130" width="208" height="24" rx="3" class="svg-pill svg-pill-rust" />
+          <text x="510" y="146" class="svg-mono-sm">5. DRONE_GATE (Key + WX)</text>
+
+          <line x1="502" y1="168" x2="710" y2="168" class="svg-divider" />
+          <text x="502" y="188" class="svg-h">Deterministic Safety Firewall</text>
+          <text x="502" y="206" class="svg-p">Sole Write Owner · Hard Gate</text>
+          <text x="502" y="224" class="svg-mono-sm">LOW_VOLTAGE · MUTEX · STALE</text>
+          <text x="502" y="241" class="svg-mono-sm">NO_AUTO_ARM · WX_LOCK · CAP</text>
+          <text x="502" y="260" class="svg-mono-sm">Ack: ACCEPTED / REFUSED / UNCERTAIN</text>
+
+          <!-- Dashed Firewall Boundary -->
+          <line x1="484" y1="296" x2="728" y2="296" class="svg-firewall-line" />
+          <text x="488" y="311" class="svg-firewall-lbl">PROBABILITY / SAFETY FIREWALL</text>
+
+          <!-- Column 3 Bottom: Advisory SlabMath + JEPA -->
+          <rect x="488" y="322" width="236" height="106" rx="4" class="svg-box svg-box-advisory" />
+          <text x="502" y="344" class="svg-h">INT8 SlabMath + JEPA Cliff</text>
+          <text x="502" y="362" class="svg-p">Sweeps 576 profiles in &lt;2 ms</text>
+          <text x="502" y="379" class="svg-p">Predicts 3h 11.7V brownout %</text>
+          <text x="502" y="397" class="svg-mono-sm">ADVISORY ONLY · NO GPIO WRITE</text>
+          <text x="502" y="414" class="svg-p">Proposes profiles up to Firewall</text>
+
+          <!-- Column 4: 16-Channel Relay Bank -->
+          <rect x="760" y="38" width="180" height="84" rx="4" class="svg-box svg-box-pine" />
+          <text x="772" y="59" class="svg-h">Ch 01–04 · Core Rails</text>
+          <text x="772" y="77" class="svg-p">Pi+SSD · Multi-SIM</text>
+          <text x="772" y="94" class="svg-p">Cat5e Boards · Mic Amp</text>
+          <text x="772" y="111" class="svg-mono-sm">Ch 01/03 Remote-Off Lock</text>
+
+          <rect x="760" y="136" width="180" height="84" rx="4" class="svg-box svg-box-steel" />
+          <text x="772" y="157" class="svg-h">Ch 05–08 · Link &amp; Sec</text>
+          <text x="772" y="175" class="svg-p">Starlink 42W (Sheddable)</text>
+          <text x="772" y="192" class="svg-p">N/S Cams · IR Floodlight</text>
+          <text x="772" y="209" class="svg-mono-sm">Voltage-Gated Auto Shed</text>
+
+          <rect x="760" y="234" width="180" height="88" rx="4" class="svg-box svg-box-amber" />
+          <text x="772" y="255" class="svg-h">Ch 09–14 · Aux &amp; Cabin</text>
+          <text x="772" y="273" class="svg-p">16V Aux A ⊥ Aux B Mutex</text>
+          <text x="772" y="290" class="svg-p">Fan · Water Pump · Spares</text>
+          <text x="772" y="307" class="svg-mono-sm">Bus Ceiling ≤ 165 W</text>
+
+          <rect x="760" y="336" width="180" height="92" rx="4" class="svg-box svg-box-rust" />
+          <text x="772" y="357" class="svg-h">Ch 15–16 · Drone Pad</text>
+          <text x="772" y="375" class="svg-p">Ch 15 Charger (≥12.3V)</text>
+          <text x="772" y="392" class="svg-p">Ch 16 Launch Interlock</text>
+          <text x="772" y="411" class="svg-mono-sm">Key + ≤18kt + Dry Only</text>
+
+          <!-- Connecting Arrows -->
+          <!-- Col 1 -> Col 2 -->
+          <path d="M 210 74 L 242 74" class="svg-wire-amber" marker-end="url(#arr-amber)" />
+          <path d="M 210 170 L 242 170" class="svg-wire" marker-end="url(#arr-ink)" />
+          <path d="M 210 270 L 228 270 L 228 196 L 242 196" class="svg-wire" marker-end="url(#arr-ink)" />
+          <!-- Physical Key hard wire bypassing advisory straight to Ch 16 & Firewall -->
+          <path d="M 210 374 L 468 374 L 468 232 L 488 232" class="svg-wire-rust" marker-end="url(#arr-rust)" />
+          <path d="M 210 402 L 468 402 L 468 442 L 850 442 L 850 428" class="svg-wire-rust" marker-end="url(#arr-rust)" />
+          <text x="480" y="454" class="svg-mono-sm">Hardwired Key Interlock Path (Hardware Series Break)</text>
+
+          <!-- Pi <-> 7" Panel -->
+          <path d="M 346 216 L 346 238" class="svg-wire" marker-end="url(#arr-ink)" marker-start="url(#arr-ink)" />
+
+          <!-- Col 2 -> Col 3 (Top FSMs and Bottom Advisory) -->
+          <path d="M 450 112 L 488 112" class="svg-wire-pine" marker-end="url(#arr-pine)" />
+          <path d="M 450 156 L 468 156 L 468 354 L 488 354" class="svg-wire-amber" marker-end="url(#arr-amber)" />
+
+          <!-- Advisory -> Firewall (Proposal Only) -->
+          <path d="M 606 322 L 606 274" class="svg-wire-dashed-amber" marker-end="url(#arr-amber)" />
+
+          <!-- Firewall -> Col 4 Relays -->
+          <path d="M 724 196 L 742 196 L 742 80 L 760 80" class="svg-wire-pine" marker-end="url(#arr-pine)" />
+          <path d="M 742 178 L 760 178" class="svg-wire-pine" marker-end="url(#arr-pine)" />
+          <path d="M 742 196 L 742 278 L 760 278" class="svg-wire-pine" marker-end="url(#arr-pine)" />
+          <path d="M 742 278 L 742 382 L 760 382" class="svg-wire-rust" marker-end="url(#arr-rust)" />
+        </svg>
+        <figcaption class="blueprint-caption">
+          Hardware-enforced separation: SlabMath and JEPA run on the advisory rail only; every relay actuation requires passing the five FSM guards and deterministic firewall, and Ch 16 additionally sits behind a physical key switch and roof weather limit (≤ 18 kt, dry).
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- SECTION 03: STATE-MACHINE DESIGN NOTATION & 3-MODE CHECKLIST       -->
+    <!-- ================================================================== -->
+    <section class="manual-section" id="design-notation">
+      <div class="section-head">
+        <h2><span class="sec-num">03</span> State-Machine Design Notation &amp; 3-Mode Field Checklist</h2>
+      </div>
+      <p class="section-prose">
+        Each of the five machines is orthogonal—a green radio link never hides a sagging battery, and a
+        full battery never overrides a rain-locked drone pad. Select a machine below to inspect its exact
+        transition rules; the row matching your live simulator state is highlighted automatically.
+      </p>
+
+      <div class="panel-box fsm-table-panel">
+        <div class="tab-bar" id="fsm-tab-bar" role="tablist" aria-label="Select finite state machine">
+          <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-fsm="power">PowerFSM</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-fsm="comms">CommsFSM</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-fsm="perimeter">PerimeterFSM</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-fsm="loadBus">LoadBusFSM</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-fsm="droneGate">DroneGateFSM</button>
+        </div>
+
+        <div class="fsm-meta-bar">
+          <strong id="fsm-selected-title">PowerFSM · Energy Balance &amp; Voltage Guard</strong>
+          <span class="mono" id="fsm-selected-live">Live state: SOLAR_SURPLUS</span>
+        </div>
+
+        <div class="table-scroll">
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th>From / Target State</th>
+                <th>Trigger / Event</th>
+                <th>[Guard]</th>
+                <th>/ Action</th>
+                <th>Fail-Closed Default</th>
+              </tr>
+            </thead>
+            <tbody id="fsm-table-body">
+              <!-- Populated by app.js -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 3-Mode Cognitive Fit Field Guide (SG3) -->
+      <div class="modes-grid" aria-label="Three-mode cognitive fit checklist">
+        <article class="mode-card">
+          <div class="mode-card-head">
+            <span class="mode-tag">Mode A</span>
+            <h3>2 PM Fresh Builder</h3>
+          </div>
+          <p>High bandwidth, wiring the Pi Dual-HAT, checking mutexes, and tuning SlabMath weights.</p>
+          <ul>
+            <li>Test all 16 breaker channels against real refusal codes before cutting ribbon cable.</li>
+            <li>Export live <code class="mono">rv-rig.v1.json</code> and <code class="mono">slabmath.stamp-spec.v1.json</code> directly to disk.</li>
+            <li>Verify INT8 sweep parity against FP64 without leaving the browser.</li>
+          </ul>
+        </article>
+
+        <article class="mode-card">
+          <div class="mode-card-head">
+            <span class="mode-tag">Mode B</span>
+            <h3>3 AM Fatigued Triage</h3>
+          </div>
+          <p>Low light, storm outside, battery dropping. Answer in &lt;30 seconds with zero prose walls.</p>
+          <ul>
+            <li>Switch on <strong>Night-Camp</strong> dark theme plus <strong>3 AM Triage</strong> or <strong>7" Pi Panel</strong>.</li>
+            <li>Scan five labeled FSM badges, roof wind/rain, and hours to 11.7V in one glance.</li>
+            <li>Tap <strong>Emergency Shed</strong> once; firewall protects Pi/Cat5e/SIM core automatically.</li>
+          </ul>
+        </article>
+
+        <article class="mode-card">
+          <div class="mode-card-head">
+            <span class="mode-tag">Mode C</span>
+            <h3>3-Week Cold Return</h3>
+          </div>
+          <p>Back at camp after three weeks away with zero working memory of prior tweaks.</p>
+          <ul>
+            <li>Every breaker tile states its GPIO pin, rail voltage, wattage, and lock reason inline.</li>
+            <li>Stale Cat5e sensors surface immediately as <code class="mono">TELEMETRY_STALE</code>—never fake green zeros.</li>
+            <li>Transition notation and Qwen-4B prompts sit beside the live rig, never buried in wikis.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- SECTION 04: COPY-PASTE UTILITY PACK & LIVE JSON EXPORTS            -->
+    <!-- ================================================================== -->
+    <section class="manual-section" id="prompt-kit">
+      <div class="section-head">
+        <h2><span class="sec-num">04</span> Copy-Paste AI Prompt Kit &amp; Live Spec Exports</h2>
+        <div class="export-actions">
+          <button type="button" class="btn-secondary" id="btn-download-rig">Download rv-rig.v1.json</button>
+          <button type="button" class="btn-primary" id="btn-download-slab">Download SlabMath StampSpec v1</button>
+        </div>
+      </div>
+      <p class="section-prose">
+        Use the Qwen-4B micro-prompts offline on a camp laptop or Pi without overflowing small context
+        windows, or hand the Frontier prompts to a large model when planning a new RV/cabin wiring
+        harness. Both JSON exports track your live simulator settings in real time.
+      </p>
+
+      <div class="panel-box prompt-panel">
+        <div class="tab-bar" id="kit-tab-bar" role="tablist" aria-label="Prompt and spec tabs">
+          <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-kit="qwen4b">Qwen-4B Micro-Prompts (4)</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-kit="frontier">Frontier Models (2)</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-kit="rig_json">Live rv-rig.v1.json</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-kit="slab_json">Live SlabMath StampSpec v1</button>
+        </div>
+
+        <div class="kit-content" id="kit-content">
+          <!-- Populated dynamically by app.js -->
+        </div>
+      </div>
+    </section>
+
+    <footer class="manual-footer">
+      <p>
+        Zero-dependency offline bundle · No external CDNs, trackers, or cloud calls · Runs identically on GitHub Pages, local <code class="mono">file://</code>, phone browsers (390px+), and Raspberry Pi 7" Chromium kiosks (800×480).
+      </p>
+    </footer>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
