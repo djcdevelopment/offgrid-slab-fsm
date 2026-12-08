@@ -105,6 +105,7 @@ PYTHONPATH=python python3 -m unittest discover -s tests -v
 | Resource | What It's For |
 | :--- | :--- |
 | [**`docs/HOW-TO-BREAK-IT-DOWN.md`**](docs/HOW-TO-BREAK-IT-DOWN.md) | Plain-English 5-step field guide: 16-channel inventory, 5 orthogonal FSMs with Mermaid diagrams & `[guard] / action` notation, deterministic firewall rules, and 7" 800×480 touchscreen 3-Mode UX rules (`2 PM` / `3 AM` / `3-Week Return`). |
+| [**`docs/EXPLAINER.md`**](docs/EXPLAINER.md) | 5-minute video / NotebookLM audio-overview explainer brief with beat-by-beat storyboard, soundbites, and live demo checklist. |
 | [**`prompts/PROMPT-PACK-FRONTIER.md`**](prompts/PROMPT-PACK-FRONTIER.md) | 4 copy-paste prompts for Claude, Gemini, ChatGPT, or Copilot: Rig Interviewer (`offgrid-slab-fsm.rig.v1`), Ribbon/Relay/Cat 5e Safety Auditor, 512GB SSD Log Threshold Tuner, and `SlabMath` `StampSpec v1` Generator. |
 | [**`prompts/PROMPT-PACK-QWEN-4B.md`**](prompts/PROMPT-PACK-QWEN-4B.md) | Offline prompt kit tuned for small 4B local models (`Qwen3-4B`, `Qwen2.5-4B`, `Llama-3.2-3B`): exact settings (`temp 0.2`, `/no_think`), 4 `<450`-token skeleton micro-prompts, and the `validate → fix → commit` loop. |
 | [**`docs/RELAY-GATE-FACTORY.md`**](docs/RELAY-GATE-FACTORY.md) | **Structural Wiring Language + Mini-Factory** for Hailo-8/8L visual detections + on-demand `Qwen2.5-Coder` / `Qwen3-4B` (includes honest **Windows 10 8 GB RAM** & Pi 5 compute reality check). |
